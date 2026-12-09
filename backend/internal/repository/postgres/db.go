@@ -22,14 +22,6 @@ type PoolSettings struct {
 	MaxIdleTime time.Duration
 }
 
-func DefaultPoolSettings() PoolSettings {
-	return PoolSettings{
-		MaxConns:    20,
-		MinConns:    1,
-		MaxIdleTime: 5 * time.Minute,
-	}
-}
-
 func (r *Repositories) Migrate(ctx context.Context) error {
 	tx, err := r.DB.Begin(ctx)
 	if err != nil {
@@ -65,11 +57,11 @@ func (r *Repositories) Migrate(ctx context.Context) error {
 	// Baseline them instead of attempting to recreate their existing tables.
 	var legacySchemaExists bool
 	const legacySchemaCheck = `
-		SELECT to_regclass('public.users') IS NOT NULL
-		   AND to_regclass('public.sessions') IS NOT NULL
-		   AND to_regclass('public.chats') IS NOT NULL
-		   AND to_regclass('public.chat_members') IS NOT NULL
-		   AND to_regclass('public.messages') IS NOT NULL
+		SELECT to_regclass(format('%I.users', current_schema())) IS NOT NULL
+		   AND to_regclass(format('%I.sessions', current_schema())) IS NOT NULL
+		   AND to_regclass(format('%I.chats', current_schema())) IS NOT NULL
+		   AND to_regclass(format('%I.chat_members', current_schema())) IS NOT NULL
+		   AND to_regclass(format('%I.messages', current_schema())) IS NOT NULL
 	`
 	if err := tx.QueryRow(ctx, legacySchemaCheck).Scan(&legacySchemaExists); err != nil {
 		return err

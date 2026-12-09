@@ -15,29 +15,9 @@
 - [Сущности и ограничения целостности](docs/entities.md)
 - [Контракты API v1](docs/api-contracts.md)
 - [Архитектурные решения и допущения](docs/decisions-and-assumptions.md)
+- [Конфигурация backend](docs/backend-configuration.md)
 - [План тестирования](docs/testing.md)
 - [Использование ИИ](docs/ai-usage.md)
-
-## Структура backend
-
-Код разделён по предметным областям и слоям:
-
-```text
-backend/
-  cmd/server/                  # точка входа и сборка зависимостей
-  internal/
-    domain/                    # модели предметной области
-    dto/                       # HTTP DTO по областям, отдельными файлами
-    service/                   # прикладные сервисы по областям
-      auth.go
-      profiles.go
-      chats.go
-      messages.go
-    transport/http/            # HTTP handlers и middleware
-    realtime/                  # SSE hub
-    repository/postgres/       # PostgreSQL repositories и миграции
-  tests/integration/           # интеграционные проверки PostgreSQL
-```
 
 ## Локальный запуск основы
 
@@ -48,8 +28,6 @@ backend/
 5. Запустить backend-проверки из `backend`: `go test ./...` (интеграционный пакет использует локальную PostgreSQL).
 
 Backend применяет схему при старте и предоставляет начальные HTTP API для аккаунтов, профилей и чатов, а также SSE для новых сообщений. Пароль из `.env.example` предназначен только для локальной разработки.
-
-Переменные приложения имеют префикс `STUDY_SOCIAL_`. Размер пула PostgreSQL настраивается через `STUDY_SOCIAL_DB_MAX_CONNS`, `STUDY_SOCIAL_DB_MIN_CONNS` и `STUDY_SOCIAL_DB_MAX_CONN_IDLE_TIME`. Значения по умолчанию подходят для локального запуска; для развёртывания их следует подбирать под лимиты PostgreSQL и число экземпляров приложения.
 
 ## Статус
 
