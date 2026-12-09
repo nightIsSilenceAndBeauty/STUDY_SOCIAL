@@ -8,6 +8,7 @@ import (
 
 type ChatRepository interface {
 	ListChats(context.Context, string) ([]domain.Chat, error)
+	ListMembers(context.Context, string, string) ([]domain.ChatMember, error)
 	Direct(context.Context, string, string) (domain.Chat, error)
 	CreateGroup(context.Context, string, string, []string) (domain.Chat, error)
 	AddMember(context.Context, string, string, string) error
@@ -27,6 +28,10 @@ func NewChatService(repository ChatRepository) *ChatService {
 
 func (s *ChatService) List(ctx context.Context, userID string) ([]domain.Chat, error) {
 	return s.repository.ListChats(ctx, userID)
+}
+
+func (s *ChatService) ListMembers(ctx context.Context, userID, chatID string) ([]domain.ChatMember, error) {
+	return s.repository.ListMembers(ctx, userID, chatID)
 }
 
 func (s *ChatService) OpenDirect(ctx context.Context, userID, nickname string) (domain.Chat, error) {

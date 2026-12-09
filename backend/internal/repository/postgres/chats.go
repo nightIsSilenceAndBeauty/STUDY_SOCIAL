@@ -220,3 +220,43 @@ func (r *Repositories) ListChats(ctx context.Context, user string) ([]domain.Cha
 	}
 	return out, rows.Err()
 }
+
+func (r *Repositories) ListMembers(ctx context.Context, user, chat string) ([]domain.ChatMember, error) {
+	const query = `
+		SELECT member.user_id::text, users.nickname, member.role, member.joined_at
+		FROM chats
+	JOIN chat_members AS viewer
+	  ON viewer.chat_id = chats.id
+	 AND viewer.user_id = $2
+	 AND viewer.left_at IS NULL
+	JOIN chat_members AS member
+	  ON member.chat_id = chats.id
+	 AND member.left_at IS NULL
+	JOIN users
+	  ON users.id = member.user_id
+	WHERE chats.id = $1
+	  AND chats.kind = 'group'
+	ORDER BY member.role = 'owner' DESC, member.joined_at, users.nickname_normalized
+	`
+	rows, err := r.DB.Query(ctx, query, chat, user)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	members := make([]domain.ChatMember, 0)
+	for rows.Next() {
+		var member domain.ChatMember
+		if err = rows.Scan(&member.UserID, &member.Nickname, &member.Role, &member.JoinedAt); err != nil {
+			return nil, err
+		}
+		members = append(members, member)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(members) == 0 {
+		return nil, domain.ErrForbidden
+	}
+	return members, nil
+}

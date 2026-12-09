@@ -56,6 +56,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/chats", s.authn(s.listChats))
 	s.mux.HandleFunc("POST /api/v1/chats/direct", s.authn(s.direct))
 	s.mux.HandleFunc("POST /api/v1/chats/groups", s.authn(s.group))
+	s.mux.HandleFunc("GET /api/v1/chats/{chatId}/members", s.authn(s.listMembers))
 	s.mux.HandleFunc("POST /api/v1/chats/{chatId}/members", s.authn(s.addMember))
 	s.mux.HandleFunc("DELETE /api/v1/chats/{chatId}/members/{userId}", s.authn(s.removeMember))
 	s.mux.HandleFunc("GET /api/v1/chats/{chatId}/messages", s.authn(s.messages))

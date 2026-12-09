@@ -26,6 +26,13 @@ type AddMemberRequest struct {
 	Nickname string `json:"nickname"`
 }
 
+type ChatMemberResponse struct {
+	UserID   string `json:"user_id"`
+	Nickname string `json:"nickname"`
+	Role     string `json:"role"`
+	JoinedAt string `json:"joined_at"`
+}
+
 func (request DirectChatRequest) Validate() error {
 	if err := validateNickname(request.Nickname); err != nil {
 		return fmt.Errorf("nickname: %w", err)

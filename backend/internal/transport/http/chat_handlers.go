@@ -2,6 +2,7 @@ package httptransport
 
 import (
 	"net/http"
+	"time"
 
 	"study-social/backend/internal/dto"
 )
@@ -18,6 +19,31 @@ func (s *Server) listChats(w http.ResponseWriter, r *http.Request) {
 		out = append(out, chatResponse(c))
 	}
 	writeJSON(w, 200, out)
+}
+
+func (s *Server) listMembers(w http.ResponseWriter, r *http.Request) {
+	userID, _ := userID(r.Context())
+	chatID, ok := pathUUID(w, r, "chatId")
+	if !ok {
+		return
+	}
+
+	members, err := s.chats.ListMembers(r.Context(), userID, chatID)
+	if err != nil {
+		s.respondError(w, err)
+		return
+	}
+
+	response := make([]dto.ChatMemberResponse, 0, len(members))
+	for _, member := range members {
+		response = append(response, dto.ChatMemberResponse{
+			UserID:   member.UserID,
+			Nickname: member.Nickname,
+			Role:     member.Role,
+			JoinedAt: member.JoinedAt.Format(time.RFC3339Nano),
+		})
+	}
+	writeJSON(w, http.StatusOK, response)
 }
 
 func (s *Server) direct(w http.ResponseWriter, r *http.Request) {

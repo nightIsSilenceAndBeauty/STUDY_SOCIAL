@@ -16,3 +16,10 @@ type Chat struct {
 	Kind      ChatKind
 	CreatedAt time.Time
 }
+
+type ChatMember struct {
+	UserID   string
+	Nickname string
+	Role     string
+	JoinedAt time.Time
+}

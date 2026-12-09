@@ -128,6 +128,43 @@ func TestPostgresGroupMembershipCanBeRevokedAndRestored(t *testing.T) {
 	assertActiveMember(t, repositories, group.ID, member.ID, true)
 }
 
+func TestPostgresGroupMemberListIncludesOnlyActiveMembers(t *testing.T) {
+	repositories := newTestRepositories(t)
+	ctx := context.Background()
+	owner := createTestUser(t, repositories, "roster_owner")
+	member := createTestUser(t, repositories, "roster_member")
+	outsider := createTestUser(t, repositories, "roster_outsider")
+	group, err := repositories.CreateGroup(ctx, owner.ID, "Roster group", []string{member.Nickname})
+	if err != nil {
+		t.Fatalf("CreateGroup() error = %v", err)
+	}
+
+	members, err := repositories.ListMembers(ctx, owner.ID, group.ID)
+	if err != nil {
+		t.Fatalf("ListMembers() error = %v", err)
+	}
+	if len(members) != 2 || members[0].UserID != owner.ID || members[0].Role != "owner" ||
+		members[1].UserID != member.ID || members[1].Nickname != member.Nickname || members[1].Role != "member" ||
+		members[0].JoinedAt.IsZero() || members[1].JoinedAt.IsZero() {
+		t.Fatalf("ListMembers() = %+v, want owner then active member", members)
+	}
+
+	if _, err = repositories.ListMembers(ctx, outsider.ID, group.ID); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("ListMembers() for non-member error = %v, want ErrForbidden", err)
+	}
+
+	if err = repositories.RemoveMember(ctx, owner.ID, group.ID, member.ID); err != nil {
+		t.Fatalf("RemoveMember() error = %v", err)
+	}
+	members, err = repositories.ListMembers(ctx, owner.ID, group.ID)
+	if err != nil {
+		t.Fatalf("ListMembers() after removal error = %v", err)
+	}
+	if len(members) != 1 || members[0].UserID != owner.ID {
+		t.Fatalf("ListMembers() after removal = %+v, want only owner", members)
+	}
+}
+
 func TestPostgresProfileVisibilityUsesActiveSharedGroups(t *testing.T) {
 	repositories := newTestRepositories(t)
 	ctx := context.Background()

@@ -122,7 +122,8 @@ func (r *Repositories) Messages(ctx context.Context, user, chat, cursor string, 
 }
 
 func encodeCursor(t time.Time, id string) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf("%s|%s", t.UTC().Format(time.RFC3339Nano), id)))
+	payload := fmt.Appendf(nil, "%s|%s", t.UTC().Format(time.RFC3339Nano), id)
+	return base64.RawURLEncoding.EncodeToString(payload)
 }
 
 func decodeCursor(c string) (time.Time, string, error) {
