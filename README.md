@@ -19,13 +19,15 @@
 - [План тестирования](docs/testing.md)
 - [Использование ИИ](docs/ai-usage.md)
 
-## Локальный запуск основы
+## Запуск проекта
 
 1. Создать локальный файл окружения из примера: `Copy-Item .env.example .env` (PowerShell) или `cp .env.example .env`.
-2. Запустить PostgreSQL: `docker compose up -d postgres`.
-3. Запустить Go HTTP-сервер: `cd backend` и `go run ./cmd/server`.
-4. Проверить сервер: открыть `http://localhost:8080/health`.
-5. Запустить backend-проверки из `backend`: `go test ./...` (интеграционный пакет использует локальную PostgreSQL).
+2. Из корня проекта собрать и запустить Compose-проект: `docker compose up --build -d`.
+3. Сейчас в проекте запускаются backend и PostgreSQL. Проверить backend можно по адресу `http://127.0.0.1:8080/health`.
+
+Данные PostgreSQL сохраняются в volume `postgres_data`. Остановить Compose-проект можно командой `docker compose down`.
+
+Backend-тесты запускаются из `backend` командой `go test ./...`. Интеграционные тесты требуют PostgreSQL, доступной хосту через `STUDY_SOCIAL_TEST_DATABASE_URL`; база из Compose наружу не опубликована.
 
 Backend применяет схему при старте и предоставляет начальные HTTP API для аккаунтов, профилей и чатов, а также SSE для новых сообщений. Пароль из `.env.example` предназначен только для локальной разработки.
 

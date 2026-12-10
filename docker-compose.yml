@@ -1,13 +1,11 @@
 services:
-  postgres:
+  database:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${STUDY_SOCIAL_POSTGRES_DB:-study_social}
       POSTGRES_USER: ${STUDY_SOCIAL_POSTGRES_USER:-app}
       POSTGRES_PASSWORD: ${STUDY_SOCIAL_POSTGRES_PASSWORD:-local_dev_password}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -15,6 +13,42 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    networks:
+      - database
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      STUDY_SOCIAL_HTTP_ADDR: ":8080"
+      STUDY_SOCIAL_DATABASE_URL: postgres://${STUDY_SOCIAL_POSTGRES_USER:-app}:${STUDY_SOCIAL_POSTGRES_PASSWORD:-local_dev_password}@database:5432/${STUDY_SOCIAL_POSTGRES_DB:-study_social}?sslmode=disable
+      STUDY_SOCIAL_ALLOWED_ORIGIN: ${STUDY_SOCIAL_ALLOWED_ORIGIN:-http://localhost:5173}
+      STUDY_SOCIAL_COOKIE_NAME: ${STUDY_SOCIAL_COOKIE_NAME:-study_session}
+      STUDY_SOCIAL_COOKIE_DOMAIN: ${STUDY_SOCIAL_COOKIE_DOMAIN:-}
+      STUDY_SOCIAL_SECURE_COOKIE: ${STUDY_SOCIAL_SECURE_COOKIE:-false}
+      STUDY_SOCIAL_DB_MAX_CONNS: ${STUDY_SOCIAL_DB_MAX_CONNS:-20}
+      STUDY_SOCIAL_DB_MIN_CONNS: ${STUDY_SOCIAL_DB_MIN_CONNS:-1}
+      STUDY_SOCIAL_DB_MAX_CONN_IDLE_TIME: ${STUDY_SOCIAL_DB_MAX_CONN_IDLE_TIME:-5m}
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - database
+
+networks:
+  database:
+    driver: bridge
+    internal: true
 
 volumes:
   postgres_data:

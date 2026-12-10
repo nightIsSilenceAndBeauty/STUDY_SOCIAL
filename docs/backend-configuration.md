@@ -22,16 +22,15 @@
 
 ## Переменные Docker Compose
 
-Эти переменные Go backend напрямую не читает. Они используются в `docker-compose.yml` для конфигурации контейнера PostgreSQL и публикации порта.
+Эти переменные Go backend напрямую не читает. Compose читает переменные с префиксом `STUDY_SOCIAL_POSTGRES_` из `.env` и передаёт их контейнеру PostgreSQL под стандартными именами `POSTGRES_*`, которые ожидает образ PostgreSQL. Backend получает DSN с именем сервиса `database`; PostgreSQL не публикует порт хоста и подключён к внутренней Docker-сети.
 
 | Переменная | Значение по умолчанию | Использование |
 |---|---|---|
-| `POSTGRES_DB` | `study_social` | Имя базы, создаваемой образом PostgreSQL при первичной инициализации тома. |
-| `POSTGRES_USER` | `app` | Пользователь контейнера PostgreSQL при первичной инициализации. |
-| `POSTGRES_PASSWORD` | `local_dev_password` | Пароль пользователя PostgreSQL при первичной инициализации. Только для локальной разработки. |
-| `POSTGRES_PORT` | `5432` | Порт хоста, проброшенный в контейнерный `5432`. |
+| `STUDY_SOCIAL_POSTGRES_DB` | `study_social` | Имя базы, создаваемой образом PostgreSQL при первичной инициализации тома. |
+| `STUDY_SOCIAL_POSTGRES_USER` | `app` | Пользователь контейнера PostgreSQL при первичной инициализации. |
+| `STUDY_SOCIAL_POSTGRES_PASSWORD` | `local_dev_password` | Пароль пользователя PostgreSQL при первичной инициализации. Только для локальной разработки. |
 
-Go backend получает DSN отдельно через `STUDY_SOCIAL_DATABASE_URL`. Если изменить имя базы, пользователя, пароль или опубликованный порт, DSN нужно обновить соответствующим образом. Изменения `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` не переинициализируют уже созданный Docker volume.
+В Compose DSN формируется из переменных `STUDY_SOCIAL_POSTGRES_*` и указывает на внутреннее имя сервиса `database`. При запуске backend вне Compose `STUDY_SOCIAL_DATABASE_URL` должен указывать на доступный ему сервер PostgreSQL. Изменения `STUDY_SOCIAL_POSTGRES_DB`, `STUDY_SOCIAL_POSTGRES_USER` и `STUDY_SOCIAL_POSTGRES_PASSWORD` не переинициализируют уже созданный Docker volume.
 
 ## Переменная интеграционных тестов
 
