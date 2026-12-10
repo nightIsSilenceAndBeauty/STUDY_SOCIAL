@@ -36,6 +36,11 @@ export function useChatsPage() {
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const [notice, setNotice] = useState("");
   const realtimeHandler = useRef<(event: RealtimeEvent) => void>(() => undefined);
+  const pendingMessage = useRef<{
+    chatId: string;
+    body: string;
+    clientRequestId: string;
+  } | null>(null);
 
   const activeChat = useMemo(() => chats.find((chat) => chat.id === chatId), [chats, chatId]);
   const activeChatId = activeChat?.id;
@@ -208,9 +213,21 @@ export function useChatsPage() {
 
   async function submitMessage(body: string) {
     if (!chatId) return;
+
+    const pending = pendingMessage.current;
+    const clientRequestId =
+      pending?.chatId === chatId && pending.body === body
+        ? pending.clientRequestId
+        : crypto.randomUUID();
+    pendingMessage.current = { chatId, body, clientRequestId };
+
     setSending(true);
     try {
-      const saved = await sendMessage(chatId, { client_request_id: crypto.randomUUID(), body });
+      const saved = await sendMessage(chatId, { client_request_id: clientRequestId, body });
+      if (pendingMessage.current?.clientRequestId === clientRequestId) {
+        pendingMessage.current = null;
+      }
+
       setMessageState((current) =>
         current?.chatId === chatId
           ? { ...current, messages: uniqueSortedMessages([...current.messages, saved]) }
