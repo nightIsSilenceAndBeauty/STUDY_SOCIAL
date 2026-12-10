@@ -18,6 +18,7 @@
 - [Конфигурация backend](docs/backend-configuration.md)
 - [План тестирования](docs/testing.md)
 - [Использование ИИ](docs/ai-usage.md)
+- [Frontend](docs/frontend.md)
 
 ## Запуск проекта
 
