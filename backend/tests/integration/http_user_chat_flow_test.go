@@ -64,8 +64,9 @@ func (flow *userChatHTTPFlow) authenticate(t *testing.T) {
 	assertAPIError(t, unauthorized, "unauthorized", "authentication required")
 
 	invalidRegistration := flow.owner.request(t, http.MethodPost, "/api/v1/auth/register", map[string]string{
-		"nickname": "ab",
-		"password": "short",
+		"nickname":     "ab",
+		"display_name": "Test User",
+		"password":     "short",
 	})
 	assertHTTPStatus(t, invalidRegistration, http.StatusBadRequest)
 	assertAPIError(t, invalidRegistration, "validation_error", "nickname")
@@ -75,8 +76,9 @@ func (flow *userChatHTTPFlow) authenticate(t *testing.T) {
 	registerAPIUser(t, flow.outsider, "api_outsider")
 
 	duplicate := flow.owner.request(t, http.MethodPost, "/api/v1/auth/register", map[string]string{
-		"nickname": "API_OWNER",
-		"password": "valid-password",
+		"nickname":     "API_OWNER",
+		"display_name": "API Owner",
+		"password":     "valid-password",
 	})
 	assertHTTPStatus(t, duplicate, http.StatusConflict)
 	assertAPIError(t, duplicate, "conflict", "resource conflicts")

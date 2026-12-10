@@ -12,7 +12,7 @@ import (
 
 // authRepositoryStub replaces the database so AuthService can be tested alone.
 type authRepositoryStub struct {
-	createUserAndSession func(context.Context, string, string, string, string, time.Time) (domain.User, error)
+	createUserAndSession func(context.Context, string, string, string, string, string, time.Time) (domain.User, error)
 	userByNickname       func(context.Context, string) (domain.User, string, error)
 	createSession        func(context.Context, string, string, time.Time) error
 	sessionUser          func(context.Context, string) (string, error)
@@ -21,10 +21,10 @@ type authRepositoryStub struct {
 
 func (stub authRepositoryStub) CreateUserAndSession(
 	ctx context.Context,
-	nickname, normalized, passwordHash, sessionID string,
+	nickname, normalized, displayName, passwordHash, sessionID string,
 	expiresAt time.Time,
 ) (domain.User, error) {
-	return stub.createUserAndSession(ctx, nickname, normalized, passwordHash, sessionID, expiresAt)
+	return stub.createUserAndSession(ctx, nickname, normalized, displayName, passwordHash, sessionID, expiresAt)
 }
 
 func (stub authRepositoryStub) UserByNickname(ctx context.Context, nickname string) (domain.User, string, error) {
@@ -45,18 +45,19 @@ func (stub authRepositoryStub) DeleteSession(ctx context.Context, sessionID stri
 
 func TestAuthServiceRegisterHashesPasswordAndSession(t *testing.T) {
 	wantUser := domain.User{ID: "user-id", Nickname: "Alice"}
-	var storedNickname, storedNormalized, storedPasswordHash, storedSessionID string
+	var storedNickname, storedNormalized, storedDisplayName, storedPasswordHash, storedSessionID string
 	var storedExpiry time.Time
 	createSessionCalled := false
 
 	repository := authRepositoryStub{
 		createUserAndSession: func(
 			_ context.Context,
-			nickname, normalized, passwordHash, sessionID string,
+			nickname, normalized, displayName, passwordHash, sessionID string,
 			expiresAt time.Time,
 		) (domain.User, error) {
 			storedNickname = nickname
 			storedNormalized = normalized
+			storedDisplayName = displayName
 			storedPasswordHash = passwordHash
 			storedSessionID = sessionID
 			storedExpiry = expiresAt
@@ -69,7 +70,7 @@ func TestAuthServiceRegisterHashesPasswordAndSession(t *testing.T) {
 	}
 	service := AuthService{Repo: repository, SessionTTL: time.Hour}
 
-	gotUser, token, err := service.Register(context.Background(), " Alice ", "password-123")
+	gotUser, token, err := service.Register(context.Background(), " Alice ", "Alice Smith", "password-123")
 	if err != nil {
 		t.Fatalf("Register() error = %v", err)
 	}
@@ -81,6 +82,9 @@ func TestAuthServiceRegisterHashesPasswordAndSession(t *testing.T) {
 	}
 	if storedNickname != "Alice" || storedNormalized != "alice" {
 		t.Fatalf("stored nickname values = (%q, %q), want (Alice, alice)", storedNickname, storedNormalized)
+	}
+	if storedDisplayName != "Alice Smith" {
+		t.Fatalf("stored display name = %q, want Alice Smith", storedDisplayName)
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(storedPasswordHash), []byte("password-123")); err != nil {
 		t.Fatalf("stored password hash is invalid: %v", err)

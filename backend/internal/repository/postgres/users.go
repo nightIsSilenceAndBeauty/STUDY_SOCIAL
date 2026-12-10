@@ -15,7 +15,7 @@ import (
 
 func (r *Repositories) CreateUserAndSession(
 	ctx context.Context,
-	nickname, normalized, passwordHash, sessionID string,
+	nickname, normalized, displayName, passwordHash, sessionID string,
 	expiresAt time.Time,
 ) (domain.User, error) {
 	var u domain.User
@@ -26,12 +26,12 @@ func (r *Repositories) CreateUserAndSession(
 	defer tx.Rollback(ctx)
 
 	const query = `
-		INSERT INTO users (nickname, nickname_normalized, password_hash)
-		VALUES ($1, $2, $3)
+		INSERT INTO users (nickname, nickname_normalized, password_hash, display_name)
+		VALUES ($1, $2, $3, $4)
 		RETURNING id::text, nickname, display_name, about,
 		          profile_visibility, created_at, updated_at
 	`
-	err = tx.QueryRow(ctx, query, nickname, normalized, passwordHash).
+	err = tx.QueryRow(ctx, query, nickname, normalized, passwordHash, displayName).
 		Scan(&u.ID, &u.Nickname, &u.DisplayName, &u.About,
 			&u.Visibility, &u.CreatedAt, &u.UpdatedAt)
 	if err != nil {

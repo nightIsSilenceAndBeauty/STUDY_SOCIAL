@@ -13,7 +13,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	u, token, err := s.auth.Register(r.Context(), in.Nickname, in.Password)
+	u, token, err := s.auth.Register(r.Context(), in.Nickname, in.DisplayName, in.Password)
 	if err != nil {
 		s.respondError(w, err)
 		return

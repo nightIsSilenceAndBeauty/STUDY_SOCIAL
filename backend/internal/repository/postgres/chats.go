@@ -38,22 +38,14 @@ func (r *Repositories) CreateGroup(ctx context.Context, owner, title string, mem
 		return c, e
 	}
 	for _, n := range members {
-		var id string
-		const findUser = `SELECT id::text FROM users WHERE nickname_normalized = $1`
-		normalized := strings.ToLower(strings.TrimSpace(n))
-		if e = tx.QueryRow(ctx, findUser, normalized).Scan(&id); e != nil {
-			if errors.Is(e, pgx.ErrNoRows) {
-				return c, fmt.Errorf("%w: group member not found", domain.ErrNotFound)
+		member, err := visibleUser(ctx, tx, owner, n)
+		if err != nil {
+			if errors.Is(err, domain.ErrNotFound) {
+				return c, fmt.Errorf("%w: group member not found or profile is private", domain.ErrNotFound)
 			}
-			return c, e
+			return c, err
 		}
-		const addMember = `
-			INSERT INTO chat_members (chat_id, user_id)
-			VALUES ($1, $2)
-			ON CONFLICT (chat_id, user_id) DO UPDATE
-			SET left_at = NULL, joined_at = now()
-		`
-		if _, e = tx.Exec(ctx, addMember, c.ID, id); e != nil {
+		if _, e = tx.Exec(ctx, addGroupMemberQuery, c.ID, member.ID); e != nil {
 			return c, e
 		}
 	}
@@ -61,21 +53,27 @@ func (r *Repositories) CreateGroup(ctx context.Context, owner, title string, mem
 	return c, e
 }
 
+const addGroupMemberQuery = `
+	INSERT INTO chat_members (chat_id, user_id)
+	VALUES ($1, $2)
+	ON CONFLICT (chat_id, user_id) DO UPDATE
+	SET left_at = NULL, joined_at = now()
+`
+
 func (r *Repositories) Direct(ctx context.Context, a, nickname string) (domain.Chat, error) {
 	tx, e := r.DB.Begin(ctx)
 	if e != nil {
 		return domain.Chat{}, e
 	}
 	defer tx.Rollback(ctx)
-	var b string
-	const findUser = `SELECT id::text FROM users WHERE nickname_normalized = $1`
-	normalized := strings.ToLower(strings.TrimSpace(nickname))
-	if e := tx.QueryRow(ctx, findUser, normalized).Scan(&b); e != nil {
-		if errors.Is(e, pgx.ErrNoRows) {
+	user, e := visibleUser(ctx, tx, a, nickname)
+	if e != nil {
+		if errors.Is(e, domain.ErrNotFound) {
 			return domain.Chat{}, domain.ErrNotFound
 		}
 		return domain.Chat{}, e
 	}
+	b := user.ID
 	if a == b {
 		return domain.Chat{}, fmt.Errorf("%w: cannot create a direct chat with yourself", domain.ErrInvalid)
 	}
@@ -98,6 +96,8 @@ func (r *Repositories) Direct(ctx context.Context, a, nickname string) (domain.C
 		return c, e
 	}
 	c.Kind = domain.ChatDirect
+	c.PeerNickname = user.Nickname
+	c.PeerDisplayName = user.DisplayName
 	const addParticipants = `
 		INSERT INTO chat_members (chat_id, user_id)
 		VALUES ($1, $2), ($1, $3)
@@ -122,17 +122,14 @@ func (r *Repositories) AddMember(ctx context.Context, actor, chat, nick string) 
 		return e
 	}
 	defer tx.Rollback(ctx)
-	var kind, owner, user string
+	var kind, owner string
 	const ownerAndUser = `
-		SELECT c.kind, c.owner_id::text, u.id::text
+		SELECT c.kind, c.owner_id::text
 		FROM chats AS c
-		JOIN users AS u ON u.nickname_normalized = $3
 		WHERE c.id = $1 AND c.owner_id = $2
 		FOR UPDATE OF c
 	`
-	normalized := strings.ToLower(strings.TrimSpace(nick))
-	e = tx.QueryRow(ctx, ownerAndUser, chat, actor, normalized).
-		Scan(&kind, &owner, &user)
+	e = tx.QueryRow(ctx, ownerAndUser, chat, actor).Scan(&kind, &owner)
 	if e != nil {
 		if errors.Is(e, pgx.ErrNoRows) {
 			return domain.ErrForbidden
@@ -142,17 +139,14 @@ func (r *Repositories) AddMember(ctx context.Context, actor, chat, nick string) 
 	if kind != "group" || owner != actor {
 		return domain.ErrForbidden
 	}
-	const addMember = `
-		INSERT INTO chat_members (chat_id, user_id)
-		VALUES ($1, $2)
-		ON CONFLICT (chat_id, user_id) DO UPDATE
-		SET left_at = NULL,
-		    joined_at = CASE
-		        WHEN chat_members.left_at IS NOT NULL THEN now()
-		        ELSE chat_members.joined_at
-		    END
-	`
-	_, e = tx.Exec(ctx, addMember, chat, user)
+	member, e := visibleUser(ctx, tx, actor, nick)
+	if e != nil {
+		if errors.Is(e, domain.ErrNotFound) {
+			return domain.ErrNotFound
+		}
+		return e
+	}
+	_, e = tx.Exec(ctx, addGroupMemberQuery, chat, member.ID)
 	if e != nil {
 		return e
 	}
@@ -199,9 +193,35 @@ func (r *Repositories) RemoveMember(ctx context.Context, actor, chat, user strin
 func (r *Repositories) ListChats(ctx context.Context, user string) ([]domain.Chat, error) {
 	const query = `
 		SELECT c.id::text, c.kind, c.title,
-		       COALESCE(c.owner_id::text, ''), c.created_at
+		       COALESCE(c.owner_id::text, ''), COALESCE(peer.nickname, ''),
+	       CASE
+	           WHEN peer.profile_visibility = 'public'
+	             OR (
+	                 peer.profile_visibility = 'shared_groups'
+	                 AND EXISTS (
+	                     SELECT 1
+	                     FROM chat_members AS peer_member
+	                     JOIN chats AS shared_chat ON shared_chat.id = peer_member.chat_id
+	                     JOIN chat_members AS viewer_member ON viewer_member.chat_id = shared_chat.id
+	                     WHERE shared_chat.kind = 'group'
+	                       AND peer_member.user_id = peer.id
+	                       AND viewer_member.user_id = $1
+	                       AND peer_member.left_at IS NULL
+	                       AND viewer_member.left_at IS NULL
+	                 )
+	             )
+	           THEN COALESCE(peer.display_name, '')
+	           ELSE ''
+	       END,
+	       c.created_at
 		FROM chats AS c
 		JOIN chat_members AS m ON m.chat_id = c.id
+		LEFT JOIN users AS peer
+		  ON c.kind = 'direct'
+		 AND peer.id = CASE
+		       WHEN c.direct_user_low = $1 THEN c.direct_user_high
+		       ELSE c.direct_user_low
+		     END
 		WHERE m.user_id = $1 AND m.left_at IS NULL
 		ORDER BY c.created_at DESC
 	`
@@ -213,7 +233,15 @@ func (r *Repositories) ListChats(ctx context.Context, user string) ([]domain.Cha
 	out := []domain.Chat{}
 	for rows.Next() {
 		var c domain.Chat
-		if e = rows.Scan(&c.ID, &c.Kind, &c.Title, &c.OwnerID, &c.CreatedAt); e != nil {
+		if e = rows.Scan(
+			&c.ID,
+			&c.Kind,
+			&c.Title,
+			&c.OwnerID,
+			&c.PeerNickname,
+			&c.PeerDisplayName,
+			&c.CreatedAt,
+		); e != nil {
 			return nil, e
 		}
 		out = append(out, c)
@@ -223,7 +251,15 @@ func (r *Repositories) ListChats(ctx context.Context, user string) ([]domain.Cha
 
 func (r *Repositories) ListMembers(ctx context.Context, user, chat string) ([]domain.ChatMember, error) {
 	const query = `
-		SELECT member.user_id::text, users.nickname, member.role, member.joined_at
+		SELECT member.user_id::text,
+		       users.nickname,
+		       CASE
+		           WHEN users.profile_visibility IN ('public', 'shared_groups')
+		           THEN COALESCE(NULLIF(BTRIM(users.display_name), ''), '')
+		           ELSE ''
+		       END,
+		       member.role,
+		       member.joined_at
 		FROM chats
 	JOIN chat_members AS viewer
 	  ON viewer.chat_id = chats.id
@@ -247,7 +283,13 @@ func (r *Repositories) ListMembers(ctx context.Context, user, chat string) ([]do
 	members := make([]domain.ChatMember, 0)
 	for rows.Next() {
 		var member domain.ChatMember
-		if err = rows.Scan(&member.UserID, &member.Nickname, &member.Role, &member.JoinedAt); err != nil {
+		if err = rows.Scan(
+			&member.UserID,
+			&member.Nickname,
+			&member.DisplayName,
+			&member.Role,
+			&member.JoinedAt,
+		); err != nil {
 			return nil, err
 		}
 		members = append(members, member)

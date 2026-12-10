@@ -13,31 +13,31 @@ func TestRegisterRequestValidation(t *testing.T) {
 	}{
 		{
 			name:    "valid data",
-			request: RegisterRequest{Nickname: "user_123", Password: "password-123"},
+			request: RegisterRequest{Nickname: "user_123", DisplayName: "Test User", Password: "password-123"},
 		},
 		{
 			name:    "nickname is too short",
-			request: RegisterRequest{Nickname: "ab", Password: "password-123"},
+			request: RegisterRequest{Nickname: "ab", DisplayName: "Test User", Password: "password-123"},
 			wantErr: true,
 		},
 		{
 			name:    "nickname contains unsupported characters",
-			request: RegisterRequest{Nickname: "user-name", Password: "password-123"},
+			request: RegisterRequest{Nickname: "user-name", DisplayName: "Test User", Password: "password-123"},
 			wantErr: true,
 		},
 		{
 			name:    "nickname has surrounding spaces",
-			request: RegisterRequest{Nickname: " user ", Password: "password-123"},
+			request: RegisterRequest{Nickname: " user ", DisplayName: "Test User", Password: "password-123"},
 			wantErr: true,
 		},
 		{
 			name:    "password is too short",
-			request: RegisterRequest{Nickname: "user_123", Password: "short"},
+			request: RegisterRequest{Nickname: "user_123", DisplayName: "Test User", Password: "short"},
 			wantErr: true,
 		},
 		{
 			name:    "password exceeds bcrypt byte limit",
-			request: RegisterRequest{Nickname: "user_123", Password: strings.Repeat("a", 73)},
+			request: RegisterRequest{Nickname: "user_123", DisplayName: "Test User", Password: strings.Repeat("a", 73)},
 			wantErr: true,
 		},
 	}

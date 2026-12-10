@@ -6,11 +6,13 @@ import (
 )
 
 type ChatResponse struct {
-	ID        string `json:"id"`
-	Kind      string `json:"kind"`
-	Title     string `json:"title"`
-	OwnerID   string `json:"owner_id,omitempty"`
-	CreatedAt string `json:"created_at"`
+	ID              string `json:"id"`
+	Kind            string `json:"kind"`
+	Title           string `json:"title"`
+	OwnerID         string `json:"owner_id,omitempty"`
+	PeerNickname    string `json:"peer_nickname,omitempty"`
+	PeerDisplayName string `json:"peer_display_name,omitempty"`
+	CreatedAt       string `json:"created_at"`
 }
 
 type DirectChatRequest struct {
@@ -27,10 +29,11 @@ type AddMemberRequest struct {
 }
 
 type ChatMemberResponse struct {
-	UserID   string `json:"user_id"`
-	Nickname string `json:"nickname"`
-	Role     string `json:"role"`
-	JoinedAt string `json:"joined_at"`
+	UserID      string `json:"user_id"`
+	Nickname    string `json:"nickname"`
+	DisplayName string `json:"display_name,omitempty"`
+	Role        string `json:"role"`
+	JoinedAt    string `json:"joined_at"`
 }
 
 func (request DirectChatRequest) Validate() error {

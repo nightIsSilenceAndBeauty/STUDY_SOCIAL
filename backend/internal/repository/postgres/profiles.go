@@ -10,6 +10,35 @@ import (
 	"study-social/backend/internal/domain"
 )
 
+type rowQueryer interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+const visibleUserQuery = `
+	SELECT u.id::text, u.nickname, u.display_name, u.about,
+	       u.profile_visibility, u.created_at, u.updated_at
+	FROM users AS u
+	WHERE u.nickname_normalized = $1
+	  AND (
+		  u.id = $2
+		  OR u.profile_visibility = 'public'
+		  OR (
+			  u.profile_visibility = 'shared_groups'
+			  AND EXISTS (
+				  SELECT 1
+				  FROM chat_members AS profile_member
+				  JOIN chats AS chat ON chat.id = profile_member.chat_id
+				  JOIN chat_members AS viewer_member ON viewer_member.chat_id = chat.id
+				  WHERE chat.kind = 'group'
+					AND profile_member.user_id = u.id
+					AND viewer_member.user_id = $2
+					AND profile_member.left_at IS NULL
+					AND viewer_member.left_at IS NULL
+			  )
+		  )
+	  )
+`
+
 func (r *Repositories) UpdateProfile(ctx context.Context, id string, name, about, visibility *string) (domain.User, error) {
 	if visibility != nil && *visibility != "public" && *visibility != "shared_groups" && *visibility != "private" {
 		return domain.User{}, domain.ErrInvalid
@@ -35,33 +64,13 @@ func (r *Repositories) UpdateProfile(ctx context.Context, id string, name, about
 }
 
 func (r *Repositories) VisibleUser(ctx context.Context, viewer, nickname string) (domain.User, error) {
+	return visibleUser(ctx, r.DB, viewer, nickname)
+}
+
+func visibleUser(ctx context.Context, queryer rowQueryer, viewer, nickname string) (domain.User, error) {
 	var u domain.User
-	const query = `
-		SELECT u.id::text, u.nickname, u.display_name, u.about,
-		       u.profile_visibility, u.created_at, u.updated_at
-		FROM users AS u
-		WHERE u.nickname_normalized = $1
-		  AND (
-			  u.id = $2
-			  OR u.profile_visibility = 'public'
-			  OR (
-				  u.profile_visibility = 'shared_groups'
-				  AND EXISTS (
-					  SELECT 1
-					  FROM chat_members AS owner_member
-					  JOIN chats AS chat ON chat.id = owner_member.chat_id
-					  JOIN chat_members AS viewer_member ON viewer_member.chat_id = chat.id
-					  WHERE chat.kind = 'group'
-						AND owner_member.user_id = u.id
-						AND viewer_member.user_id = $2
-						AND owner_member.left_at IS NULL
-						AND viewer_member.left_at IS NULL
-				  )
-			  )
-		  )
-	`
 	normalized := strings.ToLower(strings.TrimSpace(nickname))
-	err := r.DB.QueryRow(ctx, query, normalized, viewer).
+	err := queryer.QueryRow(ctx, visibleUserQuery, normalized, viewer).
 		Scan(&u.ID, &u.Nickname, &u.DisplayName, &u.About,
 			&u.Visibility, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -48,13 +49,35 @@ func validateOptionalText(field, value string, maxLength int) error {
 
 func validatePassword(password string, registration bool) error {
 	if password == "" {
-		return errors.New("password: поле обязательно")
+		return errors.New("Пароль: поле обязательно")
 	}
-	if registration && len(password) < 8 {
-		return errors.New("password: длина должна быть не менее 8 символов")
+	if registration && utf8.RuneCountInString(password) < 8 {
+		return errors.New("Пароль: длина должна быть не менее 8 символов")
 	}
 	if len(password) > 72 {
-		return errors.New("password: длина не должна превышать 72 байта")
+		return errors.New("Пароль: длина не должна превышать 72 байта")
+	}
+	if registration {
+		var hasLetter, hasDigit, hasSpecial bool
+		for _, char := range password {
+			hasLetter = hasLetter || unicode.IsLetter(char)
+			hasDigit = hasDigit || unicode.IsDigit(char)
+			hasSpecial = hasSpecial || unicode.IsPunct(char) || unicode.IsSymbol(char)
+		}
+
+		missing := make([]string, 0, 3)
+		if !hasLetter {
+			missing = append(missing, "букву")
+		}
+		if !hasDigit {
+			missing = append(missing, "цифру")
+		}
+		if !hasSpecial {
+			missing = append(missing, "специальный символ")
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("Пароль: должен содержать минимум %s", strings.Join(missing, ", "))
+		}
 	}
 	return nil
 }

@@ -175,11 +175,13 @@ func toUser(u domain.User) dto.UserResponse {
 
 func chatResponse(chat domain.Chat) dto.ChatResponse {
 	return dto.ChatResponse{
-		ID:        chat.ID,
-		Kind:      string(chat.Kind),
-		Title:     chat.Title,
-		OwnerID:   chat.OwnerID,
-		CreatedAt: chat.CreatedAt.Format(time.RFC3339Nano),
+		ID:              chat.ID,
+		Kind:            string(chat.Kind),
+		Title:           chat.Title,
+		OwnerID:         chat.OwnerID,
+		PeerNickname:    chat.PeerNickname,
+		PeerDisplayName: chat.PeerDisplayName,
+		CreatedAt:       chat.CreatedAt.Format(time.RFC3339Nano),
 	}
 }
 

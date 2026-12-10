@@ -37,10 +37,11 @@ func (s *Server) listMembers(w http.ResponseWriter, r *http.Request) {
 	response := make([]dto.ChatMemberResponse, 0, len(members))
 	for _, member := range members {
 		response = append(response, dto.ChatMemberResponse{
-			UserID:   member.UserID,
-			Nickname: member.Nickname,
-			Role:     member.Role,
-			JoinedAt: member.JoinedAt.Format(time.RFC3339Nano),
+			UserID:      member.UserID,
+			Nickname:    member.Nickname,
+			DisplayName: member.DisplayName,
+			Role:        member.Role,
+			JoinedAt:    member.JoinedAt.Format(time.RFC3339Nano),
 		})
 	}
 	writeJSON(w, http.StatusOK, response)

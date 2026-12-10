@@ -24,7 +24,7 @@ func TestHTTPAPIRejectsMissingAndUntrustedOrigins(t *testing.T) {
 
 	for _, origin := range []string{"", "https://untrusted.example"} {
 		t.Run("origin="+origin, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"nickname":"origin_user","password":"valid-password"}`))
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(`{"nickname":"origin_user","display_name":"Origin User","password":"valid-password"}`))
 			req.Header.Set("Content-Type", "application/json")
 			if origin != "" {
 				req.Header.Set("Origin", origin)
@@ -82,8 +82,9 @@ func registerAPIUser(t *testing.T, client *apiTestClient, nickname string) strin
 	t.Helper()
 
 	response := client.request(t, http.MethodPost, "/api/v1/auth/register", map[string]string{
-		"nickname": nickname,
-		"password": "valid-password",
+		"nickname":     nickname,
+		"display_name": "Test User",
+		"password":     "valid-password",
 	})
 	assertHTTPStatus(t, response, http.StatusCreated)
 	if client.cookie == nil || !client.cookie.HttpOnly {

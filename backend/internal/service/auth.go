@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 	"study-social/backend/internal/domain"
@@ -23,17 +24,18 @@ type AuthService struct {
 }
 
 type AuthRepository interface {
-	CreateUserAndSession(context.Context, string, string, string, string, time.Time) (domain.User, error)
+	CreateUserAndSession(context.Context, string, string, string, string, string, time.Time) (domain.User, error)
 	UserByNickname(context.Context, string) (domain.User, string, error)
 	CreateSession(context.Context, string, string, time.Time) error
 	SessionUser(context.Context, string) (string, error)
 	DeleteSession(context.Context, string) error
 }
 
-func (s *AuthService) Register(ctx context.Context, nickname, password string) (domain.User, string, error) {
+func (s *AuthService) Register(ctx context.Context, nickname, displayName, password string) (domain.User, string, error) {
 	nickname = strings.TrimSpace(nickname)
+	displayName = strings.TrimSpace(displayName)
 	normalized := strings.ToLower(nickname)
-	if len(normalized) < 3 || len(normalized) > 32 || password == "" || len(password) > 72 {
+	if len(normalized) < 3 || len(normalized) > 32 || displayName == "" || utf8.RuneCountInString(displayName) > 80 || password == "" || len(password) > 72 {
 		return domain.User{}, "", fmt.Errorf("%w: invalid registration data", domain.ErrInvalid)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -45,7 +47,15 @@ func (s *AuthService) Register(ctx context.Context, nickname, password string) (
 		return domain.User{}, "", err
 	}
 	expiresAt := time.Now().Add(s.SessionTTL)
-	user, err := s.Repo.CreateUserAndSession(ctx, nickname, normalized, string(hash), sessionHash(token), expiresAt)
+	user, err := s.Repo.CreateUserAndSession(
+		ctx,
+		nickname,
+		normalized,
+		displayName,
+		string(hash),
+		sessionHash(token),
+		expiresAt,
+	)
 	if err != nil {
 		return domain.User{}, "", err
 	}
