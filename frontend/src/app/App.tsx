@@ -2,10 +2,12 @@ import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { AuthPage } from "../features/auth/AuthPage";
 import { ChatsPage } from "../pages/ChatsPage";
 import { ProfilePage } from "../pages/ProfilePage";
+import { UserProfilePage } from "../pages/UserProfilePage";
 import { useAuth } from "./use-auth";
 import "../styles/auth.css";
 import "../styles/chats.css";
 import "../styles/profile.css";
+import "../styles/public-user.css";
 
 function AuthenticatedRoutes() {
   const { user, ready } = useAuth();
@@ -42,6 +44,7 @@ export function App() {
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/register" element={<Navigate to="/" replace />} />
       </Route>
+      <Route path="/user/:nickname" element={<UserProfilePage />} />
       <Route element={<AuthenticatedRoutes />}>
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/chats/:chatId" element={<ChatsPage />} />

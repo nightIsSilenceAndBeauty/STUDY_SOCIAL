@@ -34,3 +34,21 @@ func (s *Server) findUser(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, toUser(u))
 }
+
+func (s *Server) findPublicUser(w http.ResponseWriter, r *http.Request) {
+	lookup := dto.UserLookupRequest{Nickname: r.PathValue("nickname")}
+	if err := lookup.Validate(); err != nil {
+		writeValidationError(w, err)
+		return
+	}
+	u, err := s.profiles.FindPublicByNickname(r.Context(), lookup.Nickname)
+	if err != nil {
+		s.respondError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, dto.PublicUserResponse{
+		Nickname:    u.Nickname,
+		DisplayName: u.DisplayName,
+		About:       u.About,
+	})
+}

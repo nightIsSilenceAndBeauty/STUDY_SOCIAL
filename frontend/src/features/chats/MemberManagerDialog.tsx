@@ -7,6 +7,7 @@ import {
 } from "../../shared/api/chats";
 import { ApiError, getApiErrorMessage } from "../../shared/api/client";
 import type { Chat, ChatMember, User } from "../../shared/api/types";
+import { Avatar } from "../../shared/ui/Avatar";
 import { Icon } from "../../shared/ui/Icon";
 import { DirectProfileDialog } from "./DirectProfileDialog";
 
@@ -17,7 +18,12 @@ interface MemberManagerDialogProps {
   onChanged: () => void;
 }
 
-export function MemberManagerDialog({ chat, canManage, onClose, onChanged }: MemberManagerDialogProps) {
+export function MemberManagerDialog({
+  chat,
+  canManage,
+  onClose,
+  onChanged,
+}: MemberManagerDialogProps) {
   const [mode, setMode] = useState<"add" | "remove" | "view">(canManage ? "add" : "view");
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
@@ -212,9 +218,12 @@ export function MemberManagerDialog({ chat, canManage, onClose, onChanged }: Mem
                     onClick={() => void openMemberProfile(member)}
                     aria-label={`Открыть профиль @${member.nickname}`}
                   >
-                    <strong>{member.display_name || `@${member.nickname}`}</strong>
-                    {member.display_name && <small>@{member.nickname}</small>}
-                    <small>{member.role === "owner" ? "Владелец группы" : "Участник"}</small>
+                    <Avatar name={member.display_name || member.nickname} size="small" />
+                    <span className="member-list__profile-copy">
+                      <strong>{member.display_name || `@${member.nickname}`}</strong>
+                      {member.display_name && <small>@{member.nickname}</small>}
+                      <small>{member.role === "owner" ? "Владелец группы" : "Участник"}</small>
+                    </span>
                   </button>
                   {member.role === "owner" ? (
                     <span className="member-list__owner">Владелец</span>

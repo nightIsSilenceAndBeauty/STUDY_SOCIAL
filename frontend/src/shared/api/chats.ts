@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { Chat, ChatMember, Message, MessagePage, User } from "./types";
+import type { Chat, ChatMember, Message, MessagePage, PublicProfile, User } from "./types";
 
 export interface CreateGroupInput {
   title: string;
@@ -43,6 +43,10 @@ export function listChatMembers(chatId: string): Promise<ChatMember[]> {
 
 export function findUserByNickname(nickname: string): Promise<User> {
   return request<User>(`/api/v1/users/by-nickname/${encodeURIComponent(nickname)}`);
+}
+
+export function getPublicUserByNickname(nickname: string): Promise<PublicProfile> {
+  return request<PublicProfile>(`/api/v1/public/users/${encodeURIComponent(nickname)}`);
 }
 
 export function removeMember(chatId: string, userId: string): Promise<void> {

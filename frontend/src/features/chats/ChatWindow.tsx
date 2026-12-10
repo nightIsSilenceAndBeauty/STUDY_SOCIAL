@@ -44,10 +44,11 @@ export function ChatWindow({
   const initialScrollDone = useRef(false);
   const previousMessageCount = useRef(0);
   const peerNickname = chat.kind === "direct" ? chat.peer_nickname : undefined;
-  const { profile, loading: profileLoading, error: profileError } = usePeerProfile(
-    peerNickname,
-    chat.id,
-  );
+  const {
+    profile,
+    loading: profileLoading,
+    error: profileError,
+  } = usePeerProfile(peerNickname, chat.id);
   const peerDisplayName = profile?.display_name?.trim();
   const title =
     chat.kind === "group" ? chat.title || "Учебная группа" : peerDisplayName || "Личный диалог";

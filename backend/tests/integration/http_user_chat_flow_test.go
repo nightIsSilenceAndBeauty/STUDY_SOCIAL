@@ -125,6 +125,33 @@ func (flow *userChatHTTPFlow) updateProfile(t *testing.T) {
 	})
 	assertHTTPStatus(t, invalidProfile, http.StatusBadRequest)
 	assertAPIError(t, invalidProfile, "validation_error", "profile_visibility")
+
+	publicProfileClient := newAPIClient(flow.handler)
+	publicProfile := publicProfileClient.request(t, http.MethodGet, "/api/v1/public/users/api_member", nil)
+	assertHTTPStatus(t, publicProfile, http.StatusOK)
+	if got := responseString(t, publicProfile, "nickname"); got != "api_member" {
+		t.Fatalf("public profile nickname = %q, want %q", got, "api_member")
+	}
+	if publicProfileClient.cookie != nil {
+		t.Fatal("public profile endpoint unexpectedly set an authentication cookie")
+	}
+	var publicPayload map[string]any
+	if err := json.Unmarshal(publicProfile.Body.Bytes(), &publicPayload); err != nil {
+		t.Fatalf("decode public profile: %v", err)
+	}
+	for _, privateField := range []string{"id", "profile_visibility"} {
+		if _, exists := publicPayload[privateField]; exists {
+			t.Errorf("public profile response must not expose %q", privateField)
+		}
+	}
+
+	privateProfile := publicProfileClient.request(t, http.MethodGet, "/api/v1/public/users/api_owner", nil)
+	assertHTTPStatus(t, privateProfile, http.StatusNotFound)
+	assertAPIError(t, privateProfile, "not_found", "resource not found")
+
+	invalidNickname := publicProfileClient.request(t, http.MethodGet, "/api/v1/public/users/bad-name", nil)
+	assertHTTPStatus(t, invalidNickname, http.StatusBadRequest)
+	assertAPIError(t, invalidNickname, "validation_error", "nickname")
 }
 
 func (flow *userChatHTTPFlow) createGroup(t *testing.T) {

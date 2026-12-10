@@ -13,6 +13,12 @@ type UserResponse struct {
 	ProfileVisibility string `json:"profile_visibility,omitempty"`
 }
 
+type PublicUserResponse struct {
+	Nickname    string `json:"nickname"`
+	DisplayName string `json:"display_name,omitempty"`
+	About       string `json:"about,omitempty"`
+}
+
 type ProfilePatchRequest struct {
 	DisplayName *string `json:"display_name"`
 	About       *string `json:"about"`

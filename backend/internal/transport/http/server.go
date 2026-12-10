@@ -51,6 +51,7 @@ func (s *Server) routes() {
 
 	s.mux.HandleFunc("GET /api/v1/me", s.authn(s.me))
 	s.mux.HandleFunc("PATCH /api/v1/me/profile", s.authn(s.patchProfile))
+	s.mux.HandleFunc("GET /api/v1/public/users/{nickname}", s.findPublicUser)
 	s.mux.HandleFunc("GET /api/v1/users/by-nickname/{nickname}", s.authn(s.findUser))
 
 	s.mux.HandleFunc("GET /api/v1/chats", s.authn(s.listChats))

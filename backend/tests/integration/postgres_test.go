@@ -215,6 +215,37 @@ func TestPostgresProfileVisibilityUsesActiveSharedGroups(t *testing.T) {
 	}
 }
 
+func TestPostgresPublicProfileLookupOnlyReturnsPublicProfiles(t *testing.T) {
+	repositories := newTestRepositories(t)
+	ctx := context.Background()
+	publicUser := createTestUser(t, repositories, "public_profile")
+	privateUser := createTestUser(t, repositories, "private_profile")
+	sharedUser := createTestUser(t, repositories, "shared_profile")
+
+	publicVisibility := "public"
+	if _, err := repositories.UpdateProfile(ctx, publicUser.ID, nil, nil, &publicVisibility); err != nil {
+		t.Fatalf("make public profile visible: %v", err)
+	}
+	sharedVisibility := "shared_groups"
+	if _, err := repositories.UpdateProfile(ctx, sharedUser.ID, nil, nil, &sharedVisibility); err != nil {
+		t.Fatalf("make shared profile visible: %v", err)
+	}
+
+	got, err := repositories.PublicUser(ctx, " PUBLIC_PROFILE ")
+	if err != nil {
+		t.Fatalf("PublicUser() for public profile error = %v", err)
+	}
+	if got.ID != publicUser.ID || got.Nickname != publicUser.Nickname || got.Visibility != "public" {
+		t.Fatalf("PublicUser() = %+v, want public user %q", got, publicUser.ID)
+	}
+
+	for _, nickname := range []string{privateUser.Nickname, sharedUser.Nickname, "missing_profile"} {
+		if _, err := repositories.PublicUser(ctx, nickname); !errors.Is(err, domain.ErrNotFound) {
+			t.Errorf("PublicUser(%q) error = %v, want ErrNotFound", nickname, err)
+		}
+	}
+}
+
 func newTestRepositories(t *testing.T) *postgres.Repositories {
 	t.Helper()
 

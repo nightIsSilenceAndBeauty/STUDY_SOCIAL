@@ -6,6 +6,12 @@ export interface User {
   profile_visibility?: ProfileVisibility;
 }
 
+export interface PublicProfile {
+  nickname: string;
+  display_name?: string;
+  about?: string;
+}
+
 export type ProfileVisibility = "public" | "shared_groups" | "private";
 
 export interface Chat {

@@ -17,8 +17,10 @@ test("registers users and delivers a direct message in the browser", async ({
 }) => {
   const ownerContext = await browser.newContext();
   const peerContext = await browser.newContext();
+  const guestContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
   const peerPage = await peerContext.newPage();
+  const guestPage = await guestContext.newPage();
   const ownerNickname = "e2e_alex";
   const peerNickname = "e2e_maria";
   const message = "Сообщение доставлено через SSE";
@@ -40,6 +42,14 @@ test("registers users and delivers a direct message in the browser", async ({
       await expect(peerPage.getByRole("status")).toContainText(
         "Изменения сохранены",
       );
+    });
+
+    await test.step("view the public profile without signing in", async () => {
+      await guestPage.goto(`/user/${peerNickname}`);
+      await expect(
+        guestPage.getByRole("heading", { name: "Мария E2E" }),
+      ).toBeVisible();
+      await expect(guestPage.getByText(`@${peerNickname}`)).toBeVisible();
     });
 
     await test.step("open a direct chat", async () => {
@@ -82,7 +92,25 @@ test("registers users and delivers a direct message in the browser", async ({
       await expect(ownerPage.getByText(message, { exact: true })).toBeVisible();
       await expect(peerPage.getByText(message, { exact: true })).toBeVisible();
     });
+
+    await test.step("open the profile from the direct-chat header", async () => {
+      await ownerPage
+        .getByRole("button", { name: `Открыть профиль @${peerNickname}` })
+        .click();
+      await ownerPage
+        .getByRole("link", {
+          name: `Открыть страницу профиля @${peerNickname}`,
+        })
+        .click();
+      await expect(
+        ownerPage.getByRole("heading", { name: "Мария E2E" }),
+      ).toBeVisible();
+    });
   } finally {
-    await Promise.allSettled([ownerContext.close(), peerContext.close()]);
+    await Promise.allSettled([
+      ownerContext.close(),
+      peerContext.close(),
+      guestContext.close(),
+    ]);
   }
 });

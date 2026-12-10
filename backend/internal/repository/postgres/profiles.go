@@ -39,6 +39,14 @@ const visibleUserQuery = `
 	  )
 `
 
+const publicUserQuery = `
+	SELECT u.id::text, u.nickname, u.display_name, u.about,
+	       u.profile_visibility, u.created_at, u.updated_at
+	FROM users AS u
+	WHERE u.nickname_normalized = $1
+	  AND u.profile_visibility = 'public'
+`
+
 func (r *Repositories) UpdateProfile(ctx context.Context, id string, name, about, visibility *string) (domain.User, error) {
 	if visibility != nil && *visibility != "public" && *visibility != "shared_groups" && *visibility != "private" {
 		return domain.User{}, domain.ErrInvalid
@@ -67,10 +75,26 @@ func (r *Repositories) VisibleUser(ctx context.Context, viewer, nickname string)
 	return visibleUser(ctx, r.DB, viewer, nickname)
 }
 
+func (r *Repositories) PublicUser(ctx context.Context, nickname string) (domain.User, error) {
+	return publicUser(ctx, r.DB, nickname)
+}
+
 func visibleUser(ctx context.Context, queryer rowQueryer, viewer, nickname string) (domain.User, error) {
 	var u domain.User
 	normalized := strings.ToLower(strings.TrimSpace(nickname))
 	err := queryer.QueryRow(ctx, visibleUserQuery, normalized, viewer).
+		Scan(&u.ID, &u.Nickname, &u.DisplayName, &u.About,
+			&u.Visibility, &u.CreatedAt, &u.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.User{}, domain.ErrNotFound
+	}
+	return u, err
+}
+
+func publicUser(ctx context.Context, queryer rowQueryer, nickname string) (domain.User, error) {
+	var u domain.User
+	normalized := strings.ToLower(strings.TrimSpace(nickname))
+	err := queryer.QueryRow(ctx, publicUserQuery, normalized).
 		Scan(&u.ID, &u.Nickname, &u.DisplayName, &u.About,
 			&u.Visibility, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
