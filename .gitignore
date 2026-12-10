@@ -36,11 +36,6 @@ pnpm-debug.log*
 *.sqlite3
 *.db
 
-# Test and browser artifacts
-playwright-report/
-test-results/
-blob-report/
-
 # IDE and OS files
 .idea/
 .vscode/

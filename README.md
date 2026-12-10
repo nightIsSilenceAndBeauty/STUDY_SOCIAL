@@ -19,12 +19,13 @@
 - [План тестирования](docs/testing.md)
 - [Использование ИИ](docs/ai-usage.md)
 - [Frontend](docs/frontend.md)
+- [Запуск frontend в Docker Compose](docs/frontend-deployment.md)
 
 ## Запуск проекта
 
 1. Создать локальный файл окружения из примера: `Copy-Item .env.example .env` (PowerShell) или `cp .env.example .env`.
 2. Из корня проекта собрать и запустить Compose-проект: `docker compose up --build -d`.
-3. Сейчас в проекте запускаются backend и PostgreSQL. Проверить backend можно по адресу `http://127.0.0.1:8080/health`.
+3. Compose запускает frontend, backend и PostgreSQL. Frontend доступен по адресу `http://127.0.0.1:5173`, backend можно проверить по адресу `http://127.0.0.1:8080/health`.
 
 Данные PostgreSQL сохраняются в volume `postgres_data`. Остановить Compose-проект можно командой `docker compose down`.
 
@@ -34,4 +35,4 @@ Backend применяет схему при старте и предостав�
 
 ## Статус
 
-Подготовлена начальная документация, пустой каркас frontend и начальная основа backend с локальной PostgreSQL.
+Реализован основной frontend регистрации, профиля и чатов, а также backend на Go с PostgreSQL и unit- и интеграционными тестами.
