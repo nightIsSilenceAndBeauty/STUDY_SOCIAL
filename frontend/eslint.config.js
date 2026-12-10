@@ -26,4 +26,8 @@ export default tseslint.config(
     files: ["*.config.ts", "*.config.js", "vite.config.ts", "eslint.config.js"],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ["playwright.config.ts"],
+    languageOptions: { globals: globals.node },
+  },
 );

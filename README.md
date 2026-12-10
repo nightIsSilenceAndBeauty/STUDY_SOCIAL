@@ -30,6 +30,17 @@
 Данные PostgreSQL сохраняются в volume `postgres_data`. Остановить Compose-проект можно командой `docker compose down`.
 
 Backend-тесты запускаются из `backend` командой `go test ./...`. Интеграционные тесты требуют PostgreSQL, доступной хосту через `STUDY_SOCIAL_TEST_DATABASE_URL`; база из Compose наружу не опубликована.
+Frontend unit-, компонентные и интеграционные тесты запускаются из `frontend` командами `pnpm test` и `pnpm typecheck:test`.
+
+Браузерный E2E-сценарий запускается из `frontend`:
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Установка Chromium нужна один раз. E2E-команда сама поднимает изолированные frontend, backend и PostgreSQL на отдельных локальных портах, выполняет сценарий в Chromium и удаляет временный Compose-проект вместе с его базой. Обычная база приложения не затрагивается.
+Сквозной сценарий и Compose-конфигурация находятся в корневой папке `e2e/`.
 
 ## Демо-данные
 
