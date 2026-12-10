@@ -50,6 +50,7 @@ func TestPostgresDirectChatAndMessageIdempotency(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, repositories, "direct_owner")
 	member := createTestUser(t, repositories, "direct_member")
+	setTestUserVisibility(t, repositories, member.ID, "public")
 
 	direct, err := repositories.Direct(ctx, owner.ID, member.Nickname)
 	if err != nil {
@@ -100,6 +101,7 @@ func TestPostgresGroupMembershipCanBeRevokedAndRestored(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, repositories, "group_owner")
 	member := createTestUser(t, repositories, "group_member")
+	setTestUserVisibility(t, repositories, member.ID, "public")
 	group, err := repositories.CreateGroup(ctx, owner.ID, "Integration group", nil)
 	if err != nil {
 		t.Fatalf("CreateGroup() error = %v", err)
@@ -135,6 +137,7 @@ func TestPostgresGroupMemberListIncludesOnlyActiveMembers(t *testing.T) {
 	owner := createTestUser(t, repositories, "roster_owner")
 	member := createTestUser(t, repositories, "roster_member")
 	outsider := createTestUser(t, repositories, "roster_outsider")
+	setTestUserVisibility(t, repositories, member.ID, "public")
 	group, err := repositories.CreateGroup(ctx, owner.ID, "Roster group", []string{member.Nickname})
 	if err != nil {
 		t.Fatalf("CreateGroup() error = %v", err)
@@ -171,6 +174,7 @@ func TestPostgresProfileVisibilityUsesActiveSharedGroups(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, repositories, "profile_owner")
 	viewer := createTestUser(t, repositories, "profile_viewer")
+	setTestUserVisibility(t, repositories, viewer.ID, "public")
 
 	visibility := "shared_groups"
 	if _, err := repositories.UpdateProfile(ctx, owner.ID, nil, nil, &visibility); err != nil {
@@ -285,6 +289,13 @@ func createTestUser(t *testing.T, repositories *postgres.Repositories, nickname 
 		t.Fatalf("create integration user %q: %v", nickname, err)
 	}
 	return user
+}
+
+func setTestUserVisibility(t *testing.T, repositories *postgres.Repositories, userID, visibility string) {
+	t.Helper()
+	if _, err := repositories.UpdateProfile(context.Background(), userID, nil, nil, &visibility); err != nil {
+		t.Fatalf("set integration user %q profile visibility to %q: %v", userID, visibility, err)
+	}
 }
 
 func assertActiveMember(t *testing.T, repositories *postgres.Repositories, chatID, userID string, want bool) {

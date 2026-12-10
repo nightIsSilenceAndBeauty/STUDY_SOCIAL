@@ -116,14 +116,53 @@ frontend/tests/
 
 ## Локальный запуск
 
-Из директории `backend` unit-тесты запускаются командой `go test ./internal/dto ./internal/service ./internal/realtime`. Интеграционным тестам нужна отдельная тестовая PostgreSQL и переменная `STUDY_SOCIAL_TEST_DATABASE_URL`. Каждый тест создаёт изолированную схему, запускает миграции в ней и удаляет схему после завершения. Пример для локальной базы:
+Все backend-команды ниже выполняются из директории `backend`.
 
-```powershell
-$env:STUDY_SOCIAL_TEST_DATABASE_URL = "postgres://app:local_dev_password@localhost:5432/study_social?sslmode=disable"
-go test ./tests/integration
+Запуск unit-тестов без PostgreSQL:
+
+```sh
+go test ./internal/dto ./internal/service ./internal/realtime
 ```
 
-Без `STUDY_SOCIAL_TEST_DATABASE_URL` интеграционные тесты пропускаются. Для `go test ./...` выполняются unit-тесты, а интеграционный пакет пропускает DB-сценарии, если переменная не задана.
+Для интеграционных тестов запустите отдельную временную PostgreSQL из корня репозитория. Она доступна на порту `5433`, не использует volume проекта и не обращается к основной базе:
+
+```powershell
+docker run --rm -d --name study-social-test-postgres `
+  -e POSTGRES_DB=study_social_test `
+  -e POSTGRES_USER=app `
+  -e POSTGRES_PASSWORD=local_test_password `
+  -p 127.0.0.1:5433:5432 `
+  postgres:17-alpine
+```
+
+Дождитесь готовности БД:
+
+```powershell
+do {
+  docker exec study-social-test-postgres pg_isready -U app -d study_social_test *> $null
+  if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 1 }
+} while ($LASTEXITCODE -ne 0)
+```
+
+Затем из директории `backend` задайте адрес тестовой БД и запустите весь набор:
+
+```powershell
+$env:STUDY_SOCIAL_TEST_DATABASE_URL = "postgres://app:local_test_password@127.0.0.1:5433/study_social_test?sslmode=disable"
+go test ./...
+```
+
+Интеграционные тесты запускают миграции в отдельной схеме для каждого теста и удаляют её после завершения. После прогона очистите переменную и остановите временную БД:
+
+```powershell
+Remove-Item Env:STUDY_SOCIAL_TEST_DATABASE_URL
+docker stop study-social-test-postgres
+```
+
+Без `STUDY_SOCIAL_TEST_DATABASE_URL` интеграционные проверки, которым нужна PostgreSQL, пропускаются.
+
+## CI
+
+Workflow `.github/workflows/ci.yml` запускается при push в `main`, для pull request и вручную через GitHub Actions. Backend job поднимает PostgreSQL и выполняет `go test ./...` и `go vet ./...`. Frontend job устанавливает зависимости из lock-файла, запускает lint, проверку типов, unit- и интеграционные тесты, production build и браузерный E2E в Chromium с временным Compose-окружением.
 
 Frontend-проверки запускаются из директории `frontend`:
 

@@ -69,16 +69,18 @@ func (flow *userChatHTTPFlow) authenticate(t *testing.T) {
 		"password":     "short",
 	})
 	assertHTTPStatus(t, invalidRegistration, http.StatusBadRequest)
-	assertAPIError(t, invalidRegistration, "validation_error", "nickname")
+	assertAPIError(t, invalidRegistration, "validation_error", "Никнейм")
 
 	flow.ownerID = registerAPIUser(t, flow.owner, "api_owner")
 	flow.memberID = registerAPIUser(t, flow.member, "api_member")
 	registerAPIUser(t, flow.outsider, "api_outsider")
+	setAPIUserVisibility(t, flow.member, "public")
+	setAPIUserVisibility(t, flow.outsider, "public")
 
 	duplicate := flow.owner.request(t, http.MethodPost, "/api/v1/auth/register", map[string]string{
 		"nickname":     "API_OWNER",
 		"display_name": "API Owner",
-		"password":     "valid-password",
+		"password":     "ValidPassword1!",
 	})
 	assertHTTPStatus(t, duplicate, http.StatusConflict)
 	assertAPIError(t, duplicate, "conflict", "resource conflicts")
@@ -91,7 +93,7 @@ func (flow *userChatHTTPFlow) authenticate(t *testing.T) {
 
 	login := flow.owner.request(t, http.MethodPost, "/api/v1/auth/login", map[string]string{
 		"nickname": "api_owner",
-		"password": "valid-password",
+		"password": "ValidPassword1!",
 	})
 	assertHTTPStatus(t, login, http.StatusOK)
 	if flow.owner.cookie == nil || !flow.owner.cookie.HttpOnly {
@@ -198,7 +200,7 @@ func (flow *userChatHTTPFlow) revokeMember(t *testing.T) {
 
 	memberLogin := flow.member.request(t, http.MethodPost, "/api/v1/auth/login", map[string]string{
 		"nickname": "api_member",
-		"password": "valid-password",
+		"password": "ValidPassword1!",
 	})
 	assertHTTPStatus(t, memberLogin, http.StatusOK)
 	removeMember := flow.owner.request(t, http.MethodDelete, "/api/v1/chats/"+flow.groupID+"/members/"+flow.memberID, nil)

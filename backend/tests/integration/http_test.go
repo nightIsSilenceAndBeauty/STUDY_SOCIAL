@@ -84,13 +84,21 @@ func registerAPIUser(t *testing.T, client *apiTestClient, nickname string) strin
 	response := client.request(t, http.MethodPost, "/api/v1/auth/register", map[string]string{
 		"nickname":     nickname,
 		"display_name": "Test User",
-		"password":     "valid-password",
+		"password":     "ValidPassword1!",
 	})
 	assertHTTPStatus(t, response, http.StatusCreated)
 	if client.cookie == nil || !client.cookie.HttpOnly {
 		t.Fatal("registration response did not set an HttpOnly session cookie")
 	}
 	return responseString(t, response, "id")
+}
+
+func setAPIUserVisibility(t *testing.T, client *apiTestClient, visibility string) {
+	t.Helper()
+	response := client.request(t, http.MethodPatch, "/api/v1/me/profile", map[string]string{
+		"profile_visibility": visibility,
+	})
+	assertHTTPStatus(t, response, http.StatusOK)
 }
 
 func assertHTTPStatus(t *testing.T, response *httptest.ResponseRecorder, want int) {
